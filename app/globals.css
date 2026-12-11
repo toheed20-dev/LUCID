@@ -1,0 +1,232 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--surface-raised);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-instrument), ui-serif, Georgia, serif;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --ease-lucid: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Themes: midnight (default), aurora (deeper, stronger light), daylight (soft white). */
+:root,
+[data-theme='midnight'] {
+  color-scheme: dark;
+  --background: #070b1a;
+  --foreground: #f3f5ff;
+  --surface: #0c1229;
+  --surface-raised: #131c3d;
+  --primary-foreground: #ffffff;
+  --secondary: #17213f;
+  --secondary-foreground: #f3f5ff;
+  --muted: #111936;
+  --muted-foreground: #9aa4c8;
+  --border: rgb(243 245 255 / 0.09);
+  --input: rgb(243 245 255 / 0.16);
+  --destructive: #fb7185;
+  --radius: 0.875rem;
+  --brand-violet: #8b5cf6;
+  --brand-cyan: #22d3ee;
+  --backdrop-a: rgb(139 92 246 / 0.18);
+  --backdrop-b: rgb(34 211 238 / 0.1);
+  --glow: rgb(139 92 246 / 0.45);
+}
+
+[data-theme='aurora'] {
+  --background: #03050e;
+  --surface: #0a0f24;
+  --surface-raised: #111a38;
+  --border: rgb(243 245 255 / 0.1);
+  --backdrop-a: rgb(139 92 246 / 0.3);
+  --backdrop-b: rgb(34 211 238 / 0.18);
+}
+
+[data-theme='daylight'] {
+  color-scheme: light;
+  --background: #f5f7ff;
+  --foreground: #0b1230;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --primary-foreground: #ffffff;
+  --secondary: #e8ecfa;
+  --secondary-foreground: #0b1230;
+  --muted: #ebeffb;
+  --muted-foreground: #4a5580;
+  --border: rgb(11 18 48 / 0.1);
+  --input: rgb(11 18 48 / 0.18);
+  --brand-violet: #6d35e0;
+  --brand-cyan: #0a7894;
+  --backdrop-a: rgb(109 53 224 / 0.1);
+  --backdrop-b: rgb(14 143 176 / 0.1);
+  --glow: rgb(109 53 224 / 0.22);
+}
+
+/* Accent swaps the primary and secondary brand colours. Declared last so it wins over themes. */
+:root,
+[data-accent='violet'] {
+  --primary: var(--brand-violet);
+  --accent: var(--brand-cyan);
+  --accent-foreground: #04101a;
+  --ring: var(--brand-violet);
+}
+
+[data-accent='cyan'] {
+  --primary: var(--brand-cyan);
+  --primary-foreground: #04101a;
+  --accent: var(--brand-violet);
+  --accent-foreground: #ffffff;
+  --ring: var(--brand-cyan);
+}
+
+[data-density='compact'] {
+  --card-pad: 1rem;
+}
+
+:root {
+  --card-pad: 1.5rem;
+}
+
+[data-details='off'] .source-details {
+  display: none;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    background-color: var(--background);
+    background-image:
+      radial-gradient(60rem 40rem at 6% -12%, var(--backdrop-a), transparent 60%),
+      radial-gradient(48rem 30rem at 100% 0%, var(--backdrop-b), transparent 60%);
+    background-repeat: no-repeat;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: color-mix(in oklab, var(--background) 70%, transparent);
+    backdrop-filter: blur(6px);
+  }
+}
+
+@utility text-brand-gradient {
+  background-image: linear-gradient(100deg, var(--brand-violet) 0%, var(--brand-cyan) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility bg-brand-gradient {
+  background-image: linear-gradient(120deg, var(--brand-violet), var(--brand-cyan));
+}
+
+@utility glass-panel {
+  background-color: color-mix(in oklab, var(--background) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+
+@utility lucid-card-pad {
+  padding: var(--card-pad);
+}
+
+@utility motion-rise {
+  animation: lucid-rise 700ms var(--ease-lucid) both;
+}
+
+@utility motion-fade {
+  animation: lucid-fade 500ms ease-out both;
+}
+
+@utility motion-draw {
+  stroke-dasharray: 1;
+  animation: lucid-draw 900ms var(--ease-lucid) both;
+}
+
+@keyframes lucid-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lucid-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lucid-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}

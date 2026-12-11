@@ -1,0 +1,122 @@
+import type { ExploreTopic } from '@/lib/types';
+
+/** Knowledge graph nodes. `relatedIds` and `sourceIds` must reference existing entries. */
+export const exploreTopics: ExploreTopic[] = [
+  {
+    id: 'artificial-intelligence',
+    name: 'Artificial intelligence',
+    summary: 'Systems that learn patterns from data to predict, generate, and retrieve information. Modern language models rely on transformers, scale, and careful evaluation.',
+    keyFacts: [
+      'Transformers use attention to weigh every token against every other token.',
+      'Retrieval-augmented generation grounds answers in documents fetched at query time.',
+      'Calibration asks whether stated confidence matches how often answers are correct.',
+    ],
+    tags: ['ai', 'llm', 'models', 'transformers'],
+    relatedIds: ['information-history', 'sleep-and-memory', 'space-telescopes', 'typography'],
+    sourceIds: ['llm-primer', 'rag-explained', 'ai-calibration'],
+  },
+  {
+    id: 'climate-systems',
+    name: 'Climate systems',
+    summary: 'The interacting atmosphere, oceans, ice, and land that set Earth’s temperature. Tracking them relies on long records and a steady shift toward clean energy.',
+    keyFacts: [
+      'Temperature anomalies are measured against a 20th-century baseline.',
+      'Grid-scale batteries smooth the daily swing of solar and wind output.',
+      'Direct air capture is still energy-intensive and expensive per tonne.',
+    ],
+    tags: ['climate', 'warming', 'carbon', 'energy'],
+    relatedIds: ['deep-ocean', 'space-telescopes', 'urban-architecture', 'coffee-science'],
+    sourceIds: ['temperature-anomalies', 'carbon-capture-status', 'grid-batteries'],
+  },
+  {
+    id: 'deep-ocean',
+    name: 'Deep ocean',
+    summary: 'The midwater and seabed zones hold most of the planet’s habitable volume, and many of their animals make their own light.',
+    keyFacts: [
+      'Most midwater animals produce bioluminescence for prey, defence, or mating.',
+      'Coral reefs recover fastest where grazers are diverse and currents stay cool.',
+      'Synthetic fibres have been found in Mariana Trench sediment.',
+    ],
+    tags: ['ocean', 'marine', 'bioluminescence', 'sea'],
+    relatedIds: ['climate-systems', 'space-telescopes', 'artificial-intelligence'],
+    sourceIds: ['deep-sea-bioluminescence', 'coral-recovery', 'trench-plastics'],
+  },
+  {
+    id: 'typography',
+    name: 'Typography',
+    summary: 'The craft of arranging letters for reading. It spans historical typefaces, optical spacing, and the modern systems that set type on screens.',
+    keyFacts: [
+      'Variable fonts expose weight, width, and optical size as continuous axes.',
+      'Kerning tables cover common pairs; designers adjust the rest by eye.',
+      'Most text faces descend from metal type and its foundries.',
+    ],
+    tags: ['typography', 'fonts', 'type', 'kerning'],
+    relatedIds: ['information-history', 'urban-architecture', 'artificial-intelligence'],
+    sourceIds: ['typeface-history', 'variable-fonts-css', 'kerning-spacing'],
+  },
+  {
+    id: 'space-telescopes',
+    name: 'Space telescopes',
+    summary: 'Instruments above the atmosphere and in deep orbit that reveal the early universe, planetary rings, and the chemistry of nebulae.',
+    keyFacts: [
+      'Infrared telescopes capture galaxies from within a few hundred million years of the Big Bang.',
+      'Narrowband filters isolate the emission lines of specific gases.',
+      'Ring systems may come from shattered moons, comets, or unformed material.',
+    ],
+    tags: ['space', 'telescope', 'astronomy', 'galaxies'],
+    relatedIds: ['deep-ocean', 'artificial-intelligence', 'climate-systems'],
+    sourceIds: ['webb-deep-field', 'saturn-ring-formation', 'narrowband-astrophotography'],
+  },
+  {
+    id: 'coffee-science',
+    name: 'Coffee science',
+    summary: 'How cultivation, roasting, and brewing shape flavour. Chemistry explains the cup, and community experiments refine the recipe.',
+    keyFacts: [
+      'Roasting caramelises sugars and forms the aromatic compounds of the bean.',
+      'Altitude and rainfall shape how cherries ripen and how sweet they become.',
+      'Grind size and water ratio often change a brew more than a small roast change.',
+    ],
+    tags: ['coffee', 'roast', 'brew', 'origin'],
+    relatedIds: ['climate-systems', 'sleep-and-memory', 'urban-architecture'],
+    sourceIds: ['roast-curves', 'coffee-terroir', 'pour-over-ratios'],
+  },
+  {
+    id: 'urban-architecture',
+    name: 'Urban architecture',
+    summary: 'The design of buildings, streets, and stairways, and how material honesty and daylight shape the way cities feel to move through.',
+    keyFacts: [
+      'Postwar concrete buildings are being restored with their raw surfaces intact.',
+      'Stairs and landings set the rhythm of how people move through a building.',
+      'Daylight wells and sightlines make vertical circulation feel open.',
+    ],
+    tags: ['architecture', 'concrete', 'urban', 'stairs'],
+    relatedIds: ['typography', 'climate-systems', 'coffee-science'],
+    sourceIds: ['brutalism-revisited', 'stair-circulation', 'typeface-history'],
+  },
+  {
+    id: 'sleep-and-memory',
+    name: 'Sleep and memory',
+    summary: 'How the brain replays and consolidates experience during sleep, and what that means for learning and recall.',
+    keyFacts: [
+      'Slow-wave sleep appears to replay recent experiences.',
+      'Consolidation strengthens connections that are used repeatedly.',
+      'Most evidence comes from rodent and human studies with clear limits.',
+    ],
+    tags: ['sleep', 'memory', 'brain', 'neuroscience'],
+    relatedIds: ['artificial-intelligence', 'coffee-science', 'information-history'],
+    sourceIds: ['sleep-memory-consolidation', 'research-notes-workflow', 'llm-primer'],
+  },
+  {
+    id: 'information-history',
+    name: 'History of information',
+    summary: 'How writing, printing, and indexing changed who could find and share knowledge, from ancient mechanisms to the modern web.',
+    keyFacts: [
+      'Movable type shortened the time for ideas to reach distant readers.',
+      'The Antikythera mechanism shows how calculation and astronomy were engineered together.',
+      'Note-taking habits continue to shape how researchers reuse sources.',
+    ],
+    tags: ['history', 'printing', 'information', 'media'],
+    relatedIds: ['typography', 'artificial-intelligence', 'sleep-and-memory'],
+    sourceIds: ['printing-press-ideas', 'antikythera-reconsidered', 'research-notes-workflow'],
+  },
+];
