@@ -1,11 +1,19 @@
 /** Dates are formatted in UTC so server and client render identical text during hydration. */
 export function formatDate(iso: string): string {
+  if (!iso) return 'Date unavailable';
+
+  const date = new Date(iso);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Date unavailable';
+  }
+
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
     timeZone: 'UTC',
-  }).format(new Date(iso));
+  }).format(date);
 }
 
 export function formatDateTime(iso: string): string {
