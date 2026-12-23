@@ -1,5 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
+import type { SourceType, WebResult } from "@/lib/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,34 +8,18 @@ export const dynamic = "force-dynamic";
 const DEFAULT_PER_PAGE = 8;
 const MAX_PER_PAGE = 20;
 
-const VALID_SOURCE_TYPES = [
-  "all",
-  "editorial",
+const VALID_SOURCE_TYPES: SourceType[] = [
   "academic",
-  "community",
-  "commerce",
+  "editorial",
   "documentation",
-] as const;
-
-type SourceType = (typeof VALID_SOURCE_TYPES)[number];
+  "community",
+];
 
 interface TavilyResult {
   title?: string;
   url?: string;
   content?: string;
   published_date?: string;
-}
-
-interface SearchResult {
-  id: string;
-  title: string;
-  url: string;
-  domain: string;
-  snippet: string;
-  tags: string[];
-  sourceType: SourceType;
-  updatedAt: string;
-  readingMinutes: number;
 }
 
 function isValidUrl(value: string): boolean {
@@ -75,18 +60,10 @@ function classifySource(url: string): SourceType {
   }
 
   if (
-    domain.includes("amazon.") ||
-    domain.includes("flipkart.com") ||
-    domain.includes("ebay.com")
-  ) {
-    return "commerce";
-  }
-
-  if (
     domain.includes("developer.") ||
     domain.includes("docs.") ||
-    domain.includes("w3schools.com") ||
-    domain.includes("developer.mozilla.org")
+    domain.includes("developer.mozilla.org") ||
+    domain.includes("w3schools.com")
   ) {
     return "documentation";
   }
@@ -122,9 +99,15 @@ export async function GET(request: NextRequest) {
       )
     );
 
-    const time = searchParams.get("time") || "any";
+    const requestedSource = searchParams.get("sourceType");
+
+    const sourceType = VALID_SOURCE_TYPES.includes(
+      requestedSource as SourceType
+    )
+      ? (requestedSource as SourceType)
+      : undefined;
+
     const sort = searchParams.get("sort") || "relevance";
-    const requestedSource = searchParams.get("sourceType") || "all";
 
     if (!query) {
       return NextResponse.json(
@@ -132,11 +115,6 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
-
-    const sourceType: SourceType =
-      VALID_SOURCE_TYPES.includes(requestedSource as SourceType)
-        ? (requestedSource as SourceType)
-        : "all";
 
     const response = await fetch(
       "https://api.tavily.com/search",
@@ -171,7 +149,7 @@ export async function GET(request: NextRequest) {
       ? data.results
       : [];
 
-    let results: SearchResult[] = rawResults
+    const allResults: WebResult[] = rawResults
       .filter(
         (item) =>
           typeof item.url === "string" &&
@@ -192,55 +170,61 @@ export async function GET(request: NextRequest) {
         ),
       }));
 
-    if (sourceType !== "all") {
-      results = results.filter(
-        (item) => item.sourceType === sourceType
+    const sourceTypes: Record<SourceType, number> = {
+      academic: 0,
+      editorial: 0,
+      documentation: 0,
+      community: 0,
+    };
+
+    const domainCounts = new Map<string, number>();
+
+    for (const result of allResults) {
+      sourceTypes[result.sourceType]++;
+
+      domainCounts.set(
+        result.domain,
+        (domainCounts.get(result.domain) || 0) + 1
       );
     }
 
-    if (sort === "newest") {
-      results.sort(
+    let filteredResults = allResults;
+
+    if (sourceType) {
+      filteredResults = filteredResults.filter(
+        (result) => result.sourceType === sourceType
+      );
+    }
+
+    if (sort === "recent") {
+      filteredResults = [...filteredResults].sort(
         (a, b) =>
           Date.parse(b.updatedAt || "1970-01-01") -
           Date.parse(a.updatedAt || "1970-01-01")
       );
     }
 
-    const totalResults = results.length;
+    const total = filteredResults.length;
     const startIndex = (page - 1) * perPage;
 
-    const paginatedResults = results.slice(
+    const results = filteredResults.slice(
       startIndex,
       startIndex + perPage
     );
 
-    const facets = {
-      all: rawResults.length,
-      editorial: rawResults.filter(
-        (item) => classifySource(item.url || "") === "editorial"
-      ).length,
-      academic: rawResults.filter(
-        (item) => classifySource(item.url || "") === "academic"
-      ).length,
-      community: rawResults.filter(
-        (item) => classifySource(item.url || "") === "community"
-      ).length,
-      commerce: rawResults.filter(
-        (item) => classifySource(item.url || "") === "commerce"
-      ).length,
-      documentation: rawResults.filter(
-        (item) => classifySource(item.url || "") === "documentation"
-      ).length,
-    };
-
     return NextResponse.json({
       query,
+      results,
+      total,
       page,
+      pageCount: Math.ceil(total / perPage),
       perPage,
-      totalResults,
-      totalPages: Math.ceil(totalResults / perPage),
-      results: paginatedResults,
-      facets,
+      facets: {
+        sourceTypes,
+        domains: Array.from(domainCounts.entries()).map(
+          ([domain, count]) => ({ domain, count })
+        ),
+      },
     });
   } catch (error) {
     console.error("LUCID search error:", error);
