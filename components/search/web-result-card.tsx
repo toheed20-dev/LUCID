@@ -1,3 +1,4 @@
+
 import { Clock } from 'lucide-react';
 import { HighlightText } from '@/components/search/highlight-text';
 import { SaveButton } from '@/components/search/save-button';
@@ -15,21 +16,30 @@ interface WebResultCardProps {
 }
 
 export function WebResultCard({ result, rank, terms }: WebResultCardProps) {
-  const path = new URL(result.url).pathname.split('/').filter(Boolean).slice(0, 3).join(' › ');
+  const path = new URL(result.url).pathname
+    .split('/')
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(' › ');
 
   return (
     <article className="lucid-card-pad motion-rise group rounded-2xl border border-border bg-surface/70 transition-all duration-500 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-surface-raised/70 hover:shadow-[0_24px_60px_-40px_var(--glow)]">
       <div className="flex items-start gap-4">
         <Monogram label={result.domain} size="md" className="hidden sm:inline-flex" />
+
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-muted-foreground">
-            <span className="font-medium text-foreground/90">{result.domain}</span>
+            <span className="font-medium text-foreground/90">
+              {result.domain}
+            </span>
+
             {path && (
               <span className="source-details min-w-0 truncate">
                 <span aria-hidden="true">› </span>
                 {path}
               </span>
             )}
+
             <SourceTypeBadge type={result.sourceType} />
             <span className="ml-auto text-sm tabular-nums">#{rank}</span>
           </div>
@@ -37,8 +47,6 @@ export function WebResultCard({ result, rank, terms }: WebResultCardProps) {
           <h3 className="font-display text-2xl leading-snug text-pretty">
             <a
               href={result.url}
-              target="_blank"
-              rel="noopener noreferrer"
               className="rounded-sm underline decoration-transparent underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
             >
               {result.title}
@@ -62,12 +70,17 @@ export function WebResultCard({ result, rank, terms }: WebResultCardProps) {
                 </li>
               ))}
             </ul>
+
             <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <Clock className="size-4" aria-hidden="true" />
                 {formatReadingTime(result.readingMinutes)}
               </span>
-              <span className="source-details">Updated {formatDate(result.updatedAt)}</span>
+
+              <span className="source-details">
+                Updated {formatDate(result.updatedAt)}
+              </span>
+
               <SaveButton
                 item={{
                   kind: 'source',

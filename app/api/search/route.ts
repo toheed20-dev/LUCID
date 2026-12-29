@@ -33,14 +33,67 @@ function isValidUrl(value: string): boolean {
 
 function getDomain(value: string): string {
   try {
-    return new URL(value).hostname.replace(/^www\./, "");
+    return new URL(value).hostname.replace(/^www\./, "").toLowerCase();
   } catch {
     return "";
   }
 }
 
+function normalizeText(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function isHomepage(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      (url.pathname === "/" || url.pathname === "") &&
+      !url.search
+    );
+  } catch {
+    return false;
+  }
+}
+
+function getQueryWords(query: string): string[] {
+  return normalizeText(query)
+    .split(/\s+/)
+    .filter((word) => word.length > 1);
+}
+
+function matchesQueryDomain(query: string, domain: string): boolean {
+  const queryName = normalizeText(query).replace(/\s+/g, "");
+  const hostname = domain.toLowerCase().replace(/^www\./, "");
+  const domainName = hostname.split(".")[0];
+
+  return queryName.length > 1 && domainName === queryName;
+}
+
+function getOfficialDomainScore(
+  query: string,
+  result: WebResult
+): number {
+  if (!matchesQueryDomain(query, result.domain)) return 0;
+
+  let score = 100;
+
+  if (isHomepage(result.url)) {
+    score += 100;
+  } else {
+    score += 40;
+  }
+
+  const title = normalizeText(result.title);
+
+  if (getQueryWords(query).every((word) => title.includes(word))) {
+    score += 20;
+  }
+
+  return score;
+}
+
 function classifySource(url: string): SourceType {
-  const domain = getDomain(url).toLowerCase();
+  const domain = getDomain(url);
 
   if (
     domain.endsWith(".edu") ||
@@ -71,6 +124,95 @@ function classifySource(url: string): SourceType {
   return "editorial";
 }
 
+async function searchTavily(
+  apiKey: string,
+  searchQuery: string,
+  maxResults: number
+): Promise<TavilyResult[]> {
+  const response = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      api_key: apiKey,
+      query: searchQuery,
+      search_depth: "basic",
+      max_results: maxResults,
+      include_answer: false,
+      include_raw_content: false,
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(20000),
+  });
+
+  if (!response.ok) {
+    throw new Error("Tavily search request failed.");
+  }
+
+  const data = await response.json();
+
+  return Array.isArray(data.results) ? data.results : [];
+}
+
+function toWebResult(
+  item: TavilyResult,
+  index: number,
+  page: number
+): WebResult | null {
+  if (typeof item.url !== "string" || !isValidUrl(item.url)) {
+    return null;
+  }
+
+  return {
+    id: `${page}-${index}-${item.url}`,
+    title: item.title?.trim() || "Untitled result",
+    url: item.url,
+    domain: getDomain(item.url),
+    snippet: item.content?.trim() || "",
+    tags: [],
+    sourceType: classifySource(item.url),
+    updatedAt: item.published_date || "",
+    readingMinutes: Math.max(
+      1,
+      Math.ceil((item.content?.length || 300) / 1000)
+    ),
+  };
+}
+
+async function verifyHomepage(domain: string): Promise<TavilyResult | null> {
+  try {
+    const homepageUrl = `https://${domain}/`;
+
+    const response = await fetch(homepageUrl, {
+      method: "GET",
+      redirect: "follow",
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+
+    const finalUrl = new URL(response.url);
+    const finalDomain = getDomain(finalUrl.href);
+
+    const sameDomain =
+      finalDomain === domain ||
+      finalDomain === `www.${domain}`;
+
+    if (!response.ok || !sameDomain) {
+      return null;
+    }
+
+    return {
+      title: domain,
+      url: finalUrl.href,
+      content: `Reachable homepage for ${domain}.`,
+    };
+  } catch (error) {
+    console.error(`Homepage verification failed for ${domain}:`, error);
+    return null;
+  }
+}
+
 export async function GET(request: NextRequest) {
   try {
     const apiKey = process.env.TAVILY_API_KEY;
@@ -83,7 +225,6 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-
     const query = searchParams.get("query")?.trim() || "";
 
     const page = Math.max(
@@ -116,60 +257,51 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const response = await fetch(
-      "https://api.tavily.com/search",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          api_key: apiKey,
-          query,
-          search_depth: "basic",
-          max_results: 20,
-          include_answer: false,
-          include_raw_content: false,
-        }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(20000),
-      }
+    // 1. Perform normal web search.
+    const rawResults = await searchTavily(apiKey, query, 20);
+
+    // 2. Discover candidate domains matching the exact query.
+    const candidateDomains = [
+      ...new Set(
+        rawResults
+          .filter(
+            (item) =>
+              typeof item.url === "string" &&
+              isValidUrl(item.url)
+          )
+          .map((item) => getDomain(item.url!))
+          .filter((domain) => matchesQueryDomain(query, domain))
+      ),
+    ].slice(0, 3);
+
+    // 3. Verify candidate homepages.
+    const verifiedHomepages = await Promise.all(
+      candidateDomains.map((domain) => verifyHomepage(domain))
     );
 
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: "Tavily search request failed." },
-        { status: 502 }
-      );
-    }
+    const officialResults = verifiedHomepages.filter(
+      (item): item is TavilyResult => item !== null
+    );
 
-    const data = await response.json();
+    // 4. Combine results and remove duplicate URLs.
+    const combinedResults = [...officialResults, ...rawResults];
+    const seenUrls = new Set<string>();
 
-    const rawResults: TavilyResult[] = Array.isArray(data.results)
-      ? data.results
-      : [];
+    const allResults: WebResult[] = combinedResults
+      .filter((item) => {
+        if (typeof item.url !== "string") return false;
 
-    const allResults: WebResult[] = rawResults
-      .filter(
-        (item) =>
-          typeof item.url === "string" &&
-          isValidUrl(item.url)
-      )
-      .map((item, index) => ({
-        id: `${page}-${index}-${item.url}`,
-        title: item.title?.trim() || "Untitled result",
-        url: item.url!,
-        domain: getDomain(item.url!),
-        snippet: item.content?.trim() || "",
-        tags: [],
-        sourceType: classifySource(item.url!),
-        updatedAt: item.published_date || "",
-        readingMinutes: Math.max(
-          1,
-          Math.ceil((item.content?.length || 300) / 1000)
-        ),
-      }));
+        const normalizedUrl = item.url.replace(/\/+$/, "").toLowerCase();
 
+        if (seenUrls.has(normalizedUrl)) return false;
+
+        seenUrls.add(normalizedUrl);
+        return true;
+      })
+      .map((item, index) => toWebResult(item, index, page))
+      .filter((item): item is WebResult => item !== null);
+
+    // 5. Calculate result facets.
     const sourceTypes: Record<SourceType, number> = {
       academic: 0,
       editorial: 0,
@@ -188,6 +320,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // 6. Apply filters.
     let filteredResults = allResults;
 
     if (sourceType) {
@@ -196,14 +329,26 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // 7. Sort results.
     if (sort === "recent") {
       filteredResults = [...filteredResults].sort(
         (a, b) =>
           Date.parse(b.updatedAt || "1970-01-01") -
           Date.parse(a.updatedAt || "1970-01-01")
       );
+    } else {
+      filteredResults = [...filteredResults].sort((a, b) => {
+        const scoreDifference =
+          getOfficialDomainScore(query, b) -
+          getOfficialDomainScore(query, a);
+
+        return scoreDifference !== 0
+          ? scoreDifference
+          : allResults.indexOf(a) - allResults.indexOf(b);
+      });
     }
 
+    // 8. Paginate results.
     const total = filteredResults.length;
     const startIndex = (page - 1) * perPage;
 
